@@ -1,0 +1,328 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Phase 2 baseline schema: enough to support intake, booking, waitlist, payments,
+// and the Ops Hub dashboard. We'll evolve as Stripe/Twilio/Google sync is wired.
+
+model Barber {
+  id                String   @id @default(cuid())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  slug              String   @unique
+  name              String
+  specialty         String?
+  isProctor         Boolean  @default(false)
+  commissionRate    Int      @default(0) // basis points (e.g. 5000 = 50%)
+  commissionFormula Json?
+  streakCount       Int      @default(0)
+  isActive          Boolean  @default(true)
+  shopId            String?
+
+  shop                 Shop?             @relation(fields: [shopId], references: [id])
+  appointments         Appointment[]
+  workingHours         WorkingHour[]
+  calendarAccounts     CalendarAccount[]
+  portfolioAssets      PortfolioAsset[]
+  waitlistEntries      WaitlistEntry[]
+  rescheduleOffersFrom RescheduleOffer[] @relation("RescheduleFromBarber")
+  rescheduleOffersTo   RescheduleOffer[] @relation("RescheduleToBarber")
+
+  @@index([shopId, isActive])
+}
+
+model Client {
+  id                String   @id @default(cuid())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  gdGlobalId        String?
+  name              String?
+  phone             String?  @unique
+  email             String?  @unique
+  isVIP             Boolean  @default(false)
+  lateCount         Int      @default(0)
+  theUsualServiceId String?
+  preferences       Json?
+  notes             String?
+  shopId            String?
+
+  shop            Shop?            @relation(fields: [shopId], references: [id])
+  appointments    Appointment[]
+  memberships     Membership[]
+  waitlistEntries WaitlistEntry[]
+  portfolioAssets PortfolioAsset[]
+
+  @@index([shopId, createdAt])
+  @@index([gdGlobalId])
+}
+
+model Service {
+  id             String   @id
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  name           String
+  category       String
+  durationMin    Int
+  priceCents     Int
+  depositCents   Int
+  bufferMinAfter Int      @default(15)
+  isActive       Boolean  @default(true)
+  shopId         String?
+
+  shop            Shop?           @relation(fields: [shopId], references: [id])
+  appointments    Appointment[]
+  waitlistEntries WaitlistEntry[]
+
+  @@index([shopId, isActive])
+}
+
+model Appointment {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  startAt     DateTime
+  endAt       DateTime // includes service + buffer for schedule safety
+  status      AppointmentStatus @default(BOOKED)
+  depositPaid Boolean           @default(false)
+  notes       String?
+  stationId   String?
+  shopId      String?
+
+  barberId  String
+  clientId  String
+  serviceId String
+
+  barber  Barber   @relation(fields: [barberId], references: [id])
+  client  Client   @relation(fields: [clientId], references: [id])
+  service Service  @relation(fields: [serviceId], references: [id])
+  station Station? @relation(fields: [stationId], references: [id])
+  shop    Shop?    @relation(fields: [shopId], references: [id])
+
+  transactions     Transaction[]
+  rescheduleOffers RescheduleOffer[]
+
+  @@index([barberId, startAt, endAt])
+  @@index([clientId, startAt])
+  @@index([shopId, startAt])
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CHECKED_IN
+  IN_CHAIR
+  COMPLETED
+  CANCELLED
+  LATE_FORFEIT
+  NO_SHOW
+}
+
+model WaitlistEntry {
+  id          String         @id @default(cuid())
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  clientId    String
+  barberId    String?
+  serviceId   String?
+  windowStart DateTime
+  windowEnd   DateTime
+  status      WaitlistStatus @default(ACTIVE)
+  notifiedAt  DateTime?
+
+  client  Client   @relation(fields: [clientId], references: [id])
+  barber  Barber?  @relation(fields: [barberId], references: [id])
+  service Service? @relation(fields: [serviceId], references: [id])
+}
+
+model WorkingHour {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  barberId  String
+  dayOfWeek Int // 0-6, 0 = Sunday
+  startMin  Int // minutes after midnight
+  endMin    Int // minutes after midnight
+  isActive  Boolean  @default(true)
+
+  barber Barber @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@index([barberId, dayOfWeek, isActive])
+}
+
+enum WaitlistStatus {
+  ACTIVE
+  NOTIFIED
+  BOOKED
+  EXPIRED
+}
+
+model Transaction {
+  id            String          @id @default(cuid())
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  appointmentId String?
+  type          TransactionType
+  amountCents   Int
+  currency      String          @default("usd")
+  provider      String // "stripe"
+  providerId    String? // payment_intent, charge, etc.
+  meta          Json?
+
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+}
+
+model Station {
+  id               String        @id @default(cuid())
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  code             String        @unique
+  name             String
+  health           StationHealth @default(HEALTHY)
+  notes            String?
+  lastServicedAt   DateTime?
+  nextServiceDueAt DateTime?
+  isActive         Boolean       @default(true)
+
+  appointments Appointment[]
+}
+
+enum StationHealth {
+  HEALTHY
+  WARNING
+  MAINTENANCE
+  OUT_OF_SERVICE
+}
+
+model CalendarAccount {
+  id             String    @id @default(cuid())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  barberId       String
+  provider       String // google
+  providerUserId String?
+  accessToken    String?
+  refreshToken   String?
+  tokenExpiresAt DateTime?
+  syncEnabled    Boolean   @default(true)
+  lastSyncAt     DateTime?
+  syncError      String?
+
+  barber Barber @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@index([barberId, provider])
+}
+
+enum TransactionType {
+  DEPOSIT
+  TIP
+  SERVICE
+  NO_SHOW_FEE
+  FORFEITED_FUNDS
+  PRODUCT_SALE
+}
+
+model Membership {
+  id                   String           @id @default(cuid())
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  clientId             String
+  tier                 String // "master-circle", etc.
+  status               MembershipStatus @default(ACTIVE)
+  stripeSubscriptionId String?
+  startedAt            DateTime         @default(now())
+  endedAt              DateTime?
+
+  client Client @relation(fields: [clientId], references: [id])
+}
+
+enum MembershipStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+model Shop {
+  id             String   @id @default(cuid())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  slug           String   @unique
+  name           String
+  primaryColor   String   @default("#D4AF37")
+  secondaryColor String   @default("#0A0A0A")
+  logoUrl        String?
+  theme          Json?
+  policySettings Json?
+  settings       Json?
+  isActive       Boolean  @default(true)
+
+  barbers      Barber[]
+  clients      Client[]
+  services     Service[]
+  appointments Appointment[]
+}
+
+model ClientProfile {
+  id           String   @id @default(cuid())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  email        String   @unique
+  businessName String
+  vertical     String   @default("barber")
+  brandName    String   @default("Barber OS")
+  features     Json?
+  sessionToken String?  @unique
+  lastLoggedInAt DateTime?
+}
+
+model RescheduleOffer {
+  id              String                @id @default(cuid())
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  appointmentId   String
+  fromBarberId    String
+  toBarberId      String
+  proposedStartAt DateTime
+  proposedEndAt   DateTime
+  expiresAt       DateTime
+  status          RescheduleOfferStatus @default(PENDING)
+  clientToken     String                @unique
+  snapshot        Json?
+  acceptedAt      DateTime?
+  rejectedAt      DateTime?
+  rejectionReason String?
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  fromBarber  Barber      @relation("RescheduleFromBarber", fields: [fromBarberId], references: [id])
+  toBarber    Barber      @relation("RescheduleToBarber", fields: [toBarberId], references: [id])
+
+  @@index([appointmentId, status])
+  @@index([toBarberId, proposedStartAt])
+}
+
+enum RescheduleOfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
+model PortfolioAsset {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  clientId  String
+  barberId  String?
+  imageUrl  String
+  caption   String?
+
+  client Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  barber Barber? @relation(fields: [barberId], references: [id], onDelete: SetNull)
+
+  @@index([clientId, createdAt])
+}

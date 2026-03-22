@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+:root {
+  /* Barber OS palette */
+  --obsidian: #0a0a0a;
+  --master-gold: #d4af37;
+  --crisp-white: #ffffff;
+
+  --background: var(--obsidian);
+  --foreground: var(--crisp-white);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-obsidian: var(--obsidian);
+  --color-master-gold: var(--master-gold);
+  --color-crisp-white: var(--crisp-white);
+
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-heading);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading), ui-serif, Georgia, serif;
+  letter-spacing: -0.02em;
+}

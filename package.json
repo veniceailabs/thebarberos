@@ -1,0 +1,49 @@
+{
+  "name": "hom-nexus",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "worker": "tsx scripts/seedling-worker.ts",
+    "demo:walkthrough": "node scripts/record-barber-os-walkthrough.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:seed": "prisma db seed"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.2",
+    "ajv": "^8.17.1",
+    "bullmq": "^5.67.3",
+    "framer-motion": "^12.34.0",
+    "googleapis": "^171.4.0",
+    "ioredis": "^5.9.2",
+    "luxon": "^3.7.2",
+    "next": "16.1.6",
+    "puppeteer-core": "^24.40.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "stripe": "^20.3.1",
+    "twilio": "^5.12.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/luxon": "^3.7.1",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.1.6",
+    "prisma": "^6.19.2",
+    "tailwindcss": "^4",
+    "tsx": "^4.21.0",
+    "typescript": "^5"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  }
+}

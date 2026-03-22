@@ -1,0 +1,9 @@
+ffconcat version 1.0
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/puppeteer-frames/01-landing.png'
+duration 4.200
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/puppeteer-frames/02-login-blank.png'
+duration 3.000
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/puppeteer-frames/03-login-filled.png'
+duration 3.700
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/puppeteer-frames/04-dashboard.png'
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/puppeteer-frames/04-dashboard.png'

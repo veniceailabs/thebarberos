@@ -1,0 +1,11 @@
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/landing.png'
+duration 3.5
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/login-button.png'
+duration 1.5
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/login-filled.png'
+duration 3.0
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/dashboard.png'
+duration 3.0
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/session.png'
+duration 4.0
+file '/Users/DRA/Desktop/Apps/Barber OS (B.O.S)/demo-assets/barber-os-demo/session.png'
