@@ -163,6 +163,10 @@ export async function resolveClientProfileFromRequest() {
 }
 
 export async function persistClientProfile(profile: ClientProfile) {
+  if (!process.env.DATABASE_URL) {
+    return;
+  }
+
   try {
     await prisma.clientProfile.upsert({
       where: { email: profile.email },

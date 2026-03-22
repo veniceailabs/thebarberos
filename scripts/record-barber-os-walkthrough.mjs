@@ -53,7 +53,7 @@ async function capture() {
     await wait(800);
     await page.screenshot({ path: path.join(frameDir, shots[1].file) });
 
-    await page.type('input[name="email"]', "demo@barberos.com", { delay: 30 });
+    await page.type('input[name="email"]', "kutzbytallen@icloud.com", { delay: 30 });
     await page.type('input[name="password"]', "Barber123!", { delay: 30 });
     await page.select('select[name="vertical"]', "barber");
     await wait(700);
